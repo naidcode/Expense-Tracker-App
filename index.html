@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
+  <title>Expense App</title>
+</head>
+<body>
+  <!-- Navbar -->
+   <div class="mainNav">
+    <div class="logoside">
+      <span class="material-icons logoIcon">attach_money</span>
+      <h1>Expense Tracker</h1>
+    </div>
+    <div class="undoredoBtn">
+      <button class="unreBtn active" data-filter="undo">
+      <span class="material-icons UndoIcon">undo</span>
+      Undo
+      </button>
+      <button class="unreBtn" data-filter="redo">
+      <span class="material-icons redoIcon">redo</span>
+      Redo
+      </button>
+    </div>
+    <!-- Total Expense Amount Box -->
+  </div>
+  <div class="fulltotalBox" id="fulltotalBoxz">
+    <div class="amountcontrol">
+    <p class="totalpara"> <span class="material-icons expenseIcon">trending_down</span>Total Expense</p>
+    <h2 id="totalAmount"></h2>
+    <p id="totalexp"></p>
+    </div>
+    <div id="category">
+      <h2 class="h22">By category</h2>
+      <div id="categoryamount">
+      <div id="categorytype">
+        <h4 id="cattype" class="food">Food</h4>
+        <h4 id="cattype" class="groce">Groceries</h4>
+        <h4 id="cattype" class="enter">Entertainment</h4>
+        <h4 id="cattype" class="shop">Shopping</h4>
+        <h4 id="cattype" class="rent">Rent</h4>
+        <h4 id="cattype" class="health">Healthcare</h4>
+      </div>
+      <div id="cateamount">
+         <h4 id="catamt" class="foodamt">$0</h4>
+        <h4 id="catamt" class="groamt">$0</h4>
+        <h4 id="catamt" class="enteramt">$0</h4>
+        <h4 id="catamt" class="shopamt">$0</h4>
+        <h4 id="catamt" class="rentamt">$0</h4>
+        <h4 id="catamt" class="healthamt">$0</h4>
+      </div>
+      </div>
+    </div>
+  </div>
+  <button id="showexpBtn"> <span class="material-icons ShowIcon">add</span>Add Expense</button>
+  <!-- expense add box -->
+  <div class="expenseAddBox">
+    <h2 class="addBoxH2">Add New Expense</h2>
+    <label class="labell" for="">Description *</label>
+    <input type="text" placeholder="What did you spend on?" id="DescriptionInp">
+    <label class="labell" for="">Amount *</label>
+    <input type="number" placeholder="$00.0" id="amountInp"><br>
+    <label for="">Category *</label>
+    <select name="" id="categoryselect">
+      <option value="food">food</option>
+      <option value="groceries">Groceries</option>
+      <option value="entertainment">Entertainment</option>
+      <option value="shopping">Shopping</option>
+      <option value="rent">Rent</option>
+      <option value="healthcare">HealthCare</option>
+    </select>
+    <label class="datalabel" for="">Date *</label>
+    <input type="date" id="dateInp">
+    <button id="AddExpensesBtn"><span class="material-icons AddIcon">account_balance_wallet</span>Add Expense</button>
+  </div>
+  <div id="expenseList"></div>
+</body>
+<script src="script.js"></script>
+</html>
