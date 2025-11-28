@@ -23,6 +23,7 @@ class ExpenseManager{
   addexpenses(description , amount,category,date){
     let expense = new Expense(description , amount,category,date);
     this.#expense.push(expense);
+    return expense
   }
 
   deleteExpense(Id){
@@ -104,22 +105,27 @@ class ExpenseManager{
     localStorage.setItem('expense' , JSON.stringify(this.#expense))
   }
 
-  loadlocalstorage(){
-    let data = localStorage.getItem("expense")
-    if(data){
-      this.#expense = JSON.parse(data);
-    }
-  }
+ loadlocalstorage() {
+  let data = localStorage.getItem("expense");
+  if (!data) return;
+
+  this.#expense = JSON.parse(data).map(e => {
+    const item = new Expense(e.description, e.amount, e.category, e.date);
+    item.id = e.id;  
+    return item;
+  });
+}
+
 }
 
 class AddexpenseCommand extends command{
   constructor(manager,description , amount,category,date) {
     super();
-    this.manager = manager,
-    this.description = description,
-    this.amount = amount,
-    this.category= category,
-    this.date = date,
+    this.manager = manager;
+    this.description = description;
+    this.amount = amount;
+    this.category= category;
+    this.date = date;
     this.createdexpense = null;
   }
 
@@ -162,21 +168,21 @@ class Deleteexpensecommand extends command{
 }
 
 class Editexpensecommand extends command{
-  constructor(manager , expenseId , newdescription,newamount,newcategoty,newdate) {
+  constructor(manager , expenseId , newdescription,newamount,newcategory,newdate) {
     super();
     this.manager = manager;
     this.expenseId = expenseId
 
     const expense = manager.getExpense().find(t => t.id === expenseId);
 
-    this.olddescription = expense.description,
-    this.oldamount = expense.amount,
-    this.oldcategory = expense.category,
+    this.olddescription = expense.description;
+    this.oldamount = expense.amount;
+    this.oldcategory = expense.category;
     this.olddate = expense.date;
 
-    this.newdescription = newdescription,
-    this.newamount = newamount,
-    this.newcategory = newcategoty,
+    this.newdescription = newdescription;
+    this.newamount = newamount;
+    this.newcategory = newcategory;
     this.newdate = newdate;
   }
 
@@ -185,20 +191,20 @@ class Editexpensecommand extends command{
     const expense = this.manager.getExpense().find(t => t.id === this.expenseId)
     if(!expense)return;
 
-    expense.description = this.newdescription,
-    expense.amount = this.newamount,
-    expense.category = this.newcategory,
+    expense.description = this.newdescription;
+    expense.amount = this.newamount;
+    expense.category = this.newcategory;
     expense.date = this.newdate;
   }
 
   undo(){
     const expense = this.manager.getExpense().find(t => t.id === this.expenseId);
-    if(expense)return;
+    if(!expense)return;
 
-    expense.description = this.olddescription,
-    expense.amount = this.oldamount,
-    expense.canRedo = this.oldcategory,
-    expense.data = this.olddate;
+    expense.description = this.olddescription;
+    expense.amount = this.oldamount;
+    expense.category = this.oldcategory;
+    expense.date = this.olddate;
   }
 }
 class UIRenderer{
@@ -224,7 +230,7 @@ class UIRenderer{
       <span data-id="${expense.id}" class="material-icons editIcon edit-Btn">edit</span>
       </div>
       </div>
-      `)
+      `).join('')
   }
 
 
@@ -259,19 +265,19 @@ class UIRenderer{
 
   updateUndoRedoButton(){
     const undoBtn = document.querySelector('[data-filter="undo"]');
-    const redoBtn = document.querySelector('[date-filter="redo"]')
+    const redoBtn = document.querySelector('[data-filter="redo"]')
 
     if(this.manager.canUndo()){
       undoBtn.classList.add('active')
-      undoBtn.disabled =false;
+      undoBtn.disabled = false;
     } else{
       undoBtn.classList.remove('active')
       undoBtn.disabled = true
     } 
 
-     if(this.manager.canUndo()){
+     if(this.manager.canRedo()){
       redoBtn.classList.add('active')
-      redoBtn.disabled =false;
+      redoBtn.disabled = false;
     } else{
       redoBtn.classList.remove('active')
       redoBtn.disabled = true
@@ -306,21 +312,44 @@ class App{
       let input3 = document.getElementById("categoryselect");
       let input4 = document.getElementById("dateInp");
 
-      expenseAddBox.style.display = "none"
       let description = input1.value.trim();
       let amount = parseFloat(input2.value);
       let category = input3.value;
       let date = input4.value;
-
+      
       if(!description || amount <= 0){
         alert('please fill the info properly')
         return
       }
-
-      this.manager.addexpenses(description , amount,category,date);
+      
+    if(this.EditingexpenseId){
+      this.manager.executecommand(
+        new Editexpensecommand(
+          this.manager,
+          this.EditingexpenseId,
+          description,
+          amount,
+          category,
+          date
+        )
+      );
+      this.EditingexpenseId = null;
+      document.getElementById('AddExpensesBtn').textContent = 'Add Task';
+    } else{
+      this.manager.executecommand(
+        new AddexpenseCommand(
+          this.manager,
+          description,
+          amount,
+          category,
+          date
+        )
+      );
+    }
       input1.value = "";
       input2.value = "";
       input4.value = ''
+      expenseAddBox.style.display = "none"
       this.renderer.renderExpenseList();
       this.renderer.rendertotalAmts();
       this.manager.savelocalStorage();
@@ -329,13 +358,45 @@ class App{
     document.getElementById("expenseList").addEventListener("click" , (e) => {
       if(e.target.classList.contains('delete-Btn')){
         let id = parseFloat(e.target.dataset.id);
-        this.manager.deleteExpense(id);
+        this.manager.executecommand(
+          new Deleteexpensecommand(this.manager , id)
+        );
         this.renderer.renderAll();
         this.manager.savelocalStorage();
       }
+
+      if(e.target.classList.contains('edit-Btn')){
+        let id = parseFloat(e.target.parentElement.querySelector(".removeIcon").dataset.id);
+        const expense = this.manager.getExpense().find(t => t.id === id);
+        if(!expense)return;
+
+        this.EditingexpenseId = id;
+
+       document.getElementById("DescriptionInp").value = expense.description
+       document.getElementById("amountInp").value = expense.amount
+       document.getElementById("categoryselect").value = expense.category
+       document.getElementById("dateInp").value = expense.date;
+
+       document.querySelector(".expenseAddBox").style.display = "block";
+      document.getElementById("AddExpensesBtn").textContent = "Save Changes";
+      return;
+      }
     })
-  }
 
+    document.querySelector("[data-filter='undo']").addEventListener("click", () => {
+      this.manager.undo();
+      this.renderer.renderExpenseList();
+      this.renderer.rendertotalAmts()
+      this.renderer.updateUndoRedoButton();
+    })
 
+      document.querySelector("[data-filter='redo']").addEventListener("click", () => {
+      this.manager.redo();
+      this.renderer.renderExpenseList();
+            this.renderer.rendertotalAmts()
+      this.renderer.updateUndoRedoButton();
+  })
+
+}
 }
 let app = new App();
