@@ -7,8 +7,15 @@ class Expense{
     this.date = date;
   }
 }
+
+class command{
+  execute(){}
+  undo(){}
+}
 class ExpenseManager{
   #expense = [];
+  #undo = [];
+  #redo = [];
   constructor() {
     this.loadlocalstorage();
   }
@@ -58,6 +65,41 @@ class ExpenseManager{
 
   getExpense(){return [...this.#expense]};
 
+  executecommand(cmd){
+    cmd.execute();
+    this.#undo.push(cmd);
+    this.#redo = [];
+    this.savelocalStorage();
+  }
+
+  undo(){
+    if(this.#undo.length === 0)return;
+    const cmd = this.#undo.pop();
+    cmd.undo();
+    this.#redo.push(cmd);
+    this.savelocalStorage()
+  }
+
+  redo(){
+    if(this.#redo.length === 0)return;
+    let cmd = this.#redo.pop();
+    cmd.execute();
+    this.#undo.push(cmd)
+    this.savelocalStorage();
+  }
+
+  addrestoredExpenses(expense){
+    this.#expense.push(expense)
+  }
+
+  canundo(){return this.#undo.length > 0;}
+  canredo(){return this.#redo.length > 0};
+
+  canUndo(){return this.canundo()};
+  canRedo(){return this.canredo()};
+
+
+
   savelocalStorage(){
     localStorage.setItem('expense' , JSON.stringify(this.#expense))
   }
@@ -67,6 +109,96 @@ class ExpenseManager{
     if(data){
       this.#expense = JSON.parse(data);
     }
+  }
+}
+
+class AddexpenseCommand extends command{
+  constructor(manager,description , amount,category,date) {
+    super();
+    this.manager = manager,
+    this.description = description,
+    this.amount = amount,
+    this.category= category,
+    this.date = date,
+    this.createdexpense = null;
+  }
+
+
+  execute(){
+    this.createdexpense = this.manager.addexpenses(
+      this.description,
+      this.amount,
+      this.category,
+      this.date
+    );
+  }
+
+  undo(){
+    if(this.createdexpense){
+      this.manager.deleteExpense(this.createdexpense.id);
+    }
+  }
+}
+
+class Deleteexpensecommand extends command{
+  constructor(manager , expenseId) {
+    super();
+    this.manager = manager
+    this.expenseId = expenseId
+    this.backupexpense = null;
+  }
+
+  execute(){
+    this.backupexpense = this.manager.getExpense().find(t => t.id === this.expenseId);
+    this.manager.deleteExpense(this.expenseId);
+  }
+
+  undo(){
+    if(this.backupexpense){
+      this.manager.addrestoredExpenses(this.backupexpense)
+      this.backupexpense = null;
+    }
+  }
+}
+
+class Editexpensecommand extends command{
+  constructor(manager , expenseId , newdescription,newamount,newcategoty,newdate) {
+    super();
+    this.manager = manager;
+    this.expenseId = expenseId
+
+    const expense = manager.getExpense().find(t => t.id === expenseId);
+
+    this.olddescription = expense.description,
+    this.oldamount = expense.amount,
+    this.oldcategory = expense.category,
+    this.olddate = expense.date;
+
+    this.newdescription = newdescription,
+    this.newamount = newamount,
+    this.newcategory = newcategoty,
+    this.newdate = newdate;
+  }
+
+
+  execute(){
+    const expense = this.manager.getExpense().find(t => t.id === this.expenseId)
+    if(!expense)return;
+
+    expense.description = this.newdescription,
+    expense.amount = this.newamount,
+    expense.category = this.newcategory,
+    expense.date = this.newdate;
+  }
+
+  undo(){
+    const expense = this.manager.getExpense().find(t => t.id === this.expenseId);
+    if(expense)return;
+
+    expense.description = this.olddescription,
+    expense.amount = this.oldamount,
+    expense.canRedo = this.oldcategory,
+    expense.data = this.olddate;
   }
 }
 class UIRenderer{
@@ -123,6 +255,27 @@ class UIRenderer{
     shopping.textContent = `$${shopamt.toFixed(2)}`;
     rent.textContent = `$${rentamt.toFixed(2)}`;
     health.textContent = `$${healthamt.toFixed(2)}`;
+  }
+
+  updateUndoRedoButton(){
+    const undoBtn = document.querySelector('[data-filter="undo"]');
+    const redoBtn = document.querySelector('[date-filter="redo"]')
+
+    if(this.manager.canUndo()){
+      undoBtn.classList.add('active')
+      undoBtn.disabled =false;
+    } else{
+      undoBtn.classList.remove('active')
+      undoBtn.disabled = true
+    } 
+
+     if(this.manager.canUndo()){
+      redoBtn.classList.add('active')
+      redoBtn.disabled =false;
+    } else{
+      redoBtn.classList.remove('active')
+      redoBtn.disabled = true
+    } 
   }
 
   renderAll(){
